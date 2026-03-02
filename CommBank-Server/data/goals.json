@@ -1,0 +1,26 @@
+[
+  {
+    "id": "64f000000000000000000021",
+    "name": "House Down Payment",
+    "targetAmount": 80000,
+    "targetDate": "2027-12-31T00:00:00Z",
+    "balance": 22500,
+    "icon": "house",
+    "created": "2024-01-01T00:00:00Z",
+    "transactionIds": ["64f000000000000000000041"],
+    "tagIds": ["64f000000000000000000031"],
+    "userId": "64f000000000000000000001"
+  },
+  {
+    "id": "64f000000000000000000022",
+    "name": "Trip to London",
+    "targetAmount": 10000,
+    "targetDate": "2026-10-01T00:00:00Z",
+    "balance": 3200,
+    "icon": "flight",
+    "created": "2024-01-01T00:00:00Z",
+    "transactionIds": ["64f000000000000000000042"],
+    "tagIds": ["64f000000000000000000032"],
+    "userId": "64f000000000000000000001"
+  }
+]
