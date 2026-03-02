@@ -1,0 +1,22 @@
+[
+  {
+    "id": "64f000000000000000000041",
+    "transactionType": "Credit",
+    "amount": 5000,
+    "dateTime": "2024-02-15T00:00:00Z",
+    "goalId": "64f000000000000000000021",
+    "userId": "64f000000000000000000001",
+    "tagIds": ["64f000000000000000000031"],
+    "description": "Monthly transfer"
+  },
+  {
+    "id": "64f000000000000000000042",
+    "transactionType": "Credit",
+    "amount": 800,
+    "dateTime": "2024-02-20T00:00:00Z",
+    "goalId": "64f000000000000000000022",
+    "userId": "64f000000000000000000001",
+    "tagIds": ["64f000000000000000000032"],
+    "description": "Side hustle income"
+  }
+]

@@ -1,41 +1,45 @@
-﻿using CommBank.Models;
 using CommBank.Services;
 using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
-builder.Configuration.SetBasePath(Directory.GetCurrentDirectory()).AddJsonFile("Secrets.json");
-
-var mongoClient = new MongoClient(builder.Configuration.GetConnectionString("CommBank"));
-var mongoDatabase = mongoClient.GetDatabase("CommBank");
-
-IAccountsService accountsService = new AccountsService(mongoDatabase);
-IAuthService authService = new AuthService(mongoDatabase);
-IGoalsService goalsService = new GoalsService(mongoDatabase);
-ITagsService tagsService = new TagsService(mongoDatabase);
-ITransactionsService transactionsService = new TransactionsService(mongoDatabase);
-IUsersService usersService = new UsersService(mongoDatabase);
-
-builder.Services.AddSingleton(accountsService);
-builder.Services.AddSingleton(authService);
-builder.Services.AddSingleton(goalsService);
-builder.Services.AddSingleton(tagsService);
-builder.Services.AddSingleton(transactionsService);
-builder.Services.AddSingleton(usersService);
-
 builder.Services.AddCors();
+
+var mongoConnectionString = builder.Configuration.GetConnectionString("CommBank");
+
+if (string.IsNullOrWhiteSpace(mongoConnectionString))
+{
+    throw new InvalidOperationException(
+        "Missing MongoDB connection string. Set ConnectionStrings__CommBank as an environment variable.");
+}
+
+builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnectionString));
+builder.Services.AddSingleton<IMongoDatabase>(provider =>
+    provider.GetRequiredService<IMongoClient>().GetDatabase("CommBank"));
+
+builder.Services.AddSingleton<IAccountsService, AccountsService>();
+builder.Services.AddSingleton<IAuthService, AuthService>();
+builder.Services.AddSingleton<IGoalsService, GoalsService>();
+builder.Services.AddSingleton<ITagsService, TagsService>();
+builder.Services.AddSingleton<ITransactionsService, TransactionsService>();
+builder.Services.AddSingleton<IUsersService, UsersService>();
+builder.Services.AddSingleton<DataSeeder>();
 
 var app = builder.Build();
 
-app.UseCors(builder => builder
-   .AllowAnyOrigin()
-   .AllowAnyMethod()
-   .AllowAnyHeader());
+if (args.Contains("seed", StringComparer.OrdinalIgnoreCase))
+{
+    await app.Services.GetRequiredService<DataSeeder>().SeedAsync();
+    return;
+}
+
+app.UseCors(corsBuilder => corsBuilder
+    .AllowAnyOrigin()
+    .AllowAnyMethod()
+    .AllowAnyHeader());
 
 if (app.Environment.IsDevelopment())
 {
@@ -44,10 +48,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
-

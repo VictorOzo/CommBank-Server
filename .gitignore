@@ -405,3 +405,10 @@ ASALocalRun/
 .localhistory/
 
 
+
+# Local secrets
+.env
+.env.*
+*.env
+Secrets.json
+**/Secrets.json
