@@ -6,40 +6,43 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddCors();
 
-var mongoConnectionString = builder.Configuration.GetConnectionString("CommBank");
+builder.Configuration
+    .SetBasePath(Directory.GetCurrentDirectory())
+    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables();
 
-if (string.IsNullOrWhiteSpace(mongoConnectionString))
-{
-    throw new InvalidOperationException(
-        "Missing MongoDB connection string. Set ConnectionStrings__CommBank as an environment variable.");
-}
+var conn = builder.Configuration.GetConnectionString("CommBank");
+if (string.IsNullOrWhiteSpace(conn))
+    throw new InvalidOperationException("Missing ConnectionStrings:CommBank (set env var CONNECTIONSTRINGS__COMMBANK or appsettings.Development.json).");
 
-builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnectionString));
-builder.Services.AddSingleton<IMongoDatabase>(provider =>
-    provider.GetRequiredService<IMongoClient>().GetDatabase("CommBank"));
+var mongoClient = new MongoClient(conn);
+var mongoDatabase = mongoClient.GetDatabase("CommBank");
 
-builder.Services.AddSingleton<IAccountsService, AccountsService>();
-builder.Services.AddSingleton<IAuthService, AuthService>();
-builder.Services.AddSingleton<IGoalsService, GoalsService>();
-builder.Services.AddSingleton<ITagsService, TagsService>();
-builder.Services.AddSingleton<ITransactionsService, TransactionsService>();
-builder.Services.AddSingleton<IUsersService, UsersService>();
+// Mongo + services
+builder.Services.AddSingleton<IMongoDatabase>(mongoDatabase);
+builder.Services.AddSingleton<IAccountsService>(new AccountsService(mongoDatabase));
+builder.Services.AddSingleton<IAuthService>(new AuthService(mongoDatabase));
+builder.Services.AddSingleton<IGoalsService>(new GoalsService(mongoDatabase));
+builder.Services.AddSingleton<ITagsService>(new TagsService(mongoDatabase)); // ✅ add back
+builder.Services.AddSingleton<ITransactionsService>(new TransactionsService(mongoDatabase));
+builder.Services.AddSingleton<IUsersService>(new UsersService(mongoDatabase));
+
 builder.Services.AddSingleton<DataSeeder>();
+builder.Services.AddCors();
 
 var app = builder.Build();
 
-if (args.Contains("seed", StringComparer.OrdinalIgnoreCase))
+
+if (app.Environment.IsDevelopment())
 {
-    await app.Services.GetRequiredService<DataSeeder>().SeedAsync();
-    return;
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+    await seeder.SeedAsync();
 }
 
-app.UseCors(corsBuilder => corsBuilder
-    .AllowAnyOrigin()
-    .AllowAnyMethod()
-    .AllowAnyHeader());
+app.UseCors(cors => cors.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 
 if (app.Environment.IsDevelopment())
 {
@@ -50,5 +53,4 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
-
 app.Run();

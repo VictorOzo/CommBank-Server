@@ -14,7 +14,9 @@ test-results/
 # Mac bundle stuff
 *.dmg
 *.app
-
+appsettings.Development.json
+Secrets.json
+.env
 # content below from: https://github.com/github/gitignore/blob/main/Global/macOS.gitignore
 # General
 .DS_Store
